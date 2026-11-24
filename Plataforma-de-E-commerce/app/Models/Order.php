@@ -22,6 +22,7 @@ class Order extends Model
             'status' => OrderStatus::class,
             'total_cents' => 'integer',
             'shipping_cents' => 'integer',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -38,5 +39,10 @@ class Order extends Model
     public function formattedTotal(): string
     {
         return Money::format($this->total_cents);
+    }
+
+    public function canBeArchived(): bool
+    {
+        return in_array($this->status, [OrderStatus::Cancelled, OrderStatus::Refunded], true);
     }
 }

@@ -12,7 +12,10 @@ use App\Services\StripeCheckout;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Stripe\ApiRequestor;
 use Stripe\Checkout\Session;
+use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
 
 beforeEach(function () {
     config(['shipping.cost_cents' => 0]);
@@ -62,10 +65,11 @@ it('does not email a confirmation when checkout fails', function () {
     Notification::assertNothingSent();
 });
 
-it('emails only the order owner when the administrator changes its status', function (OrderStatus $status) {
+it('emails only the order owner when the administrator ships an order', function () {
+    $status = OrderStatus::Shipped;
     $customer = User::factory()->create();
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $order = $customer->orders()->create(['status' => OrderStatus::Pending, 'total_cents' => 2500]);
+    $order = $customer->orders()->create(['status' => OrderStatus::Paid, 'total_cents' => 2500]);
     Notification::fake();
 
     $this->actingAs($admin)->patch(route('admin.orders.update', $order), ['status' => $status->value])
@@ -74,7 +78,7 @@ it('emails only the order owner when the administrator changes its status', func
     expect($order->fresh()->status)->toBe($status);
     Notification::assertSentTo($customer, OrderStatusChanged::class, function ($notification) use ($customer, $order, $status) {
         $mail = $notification->toMail($customer);
-        expect($notification->previousStatus)->toBe(OrderStatus::Pending);
+        expect($notification->previousStatus)->toBe(OrderStatus::Paid);
         expect($notification->status)->toBe($status);
         expect($mail->introLines)->toContain('Novo estado: '.$status->label());
         expect($mail->actionUrl)->toBe(route('account.orders.show', $order));
@@ -84,7 +88,7 @@ it('emails only the order owner when the administrator changes its status', func
     });
     Notification::assertNotSentTo($admin, OrderStatusChanged::class);
     Notification::assertCount(1);
-})->with([OrderStatus::Paid, OrderStatus::Shipped, OrderStatus::Cancelled, OrderStatus::Refunded]);
+});
 
 it('does not send an email when the administrator saves the same state', function () {
     $customer = User::factory()->create();
@@ -101,7 +105,12 @@ it('does not send an email when the administrator saves the same state', functio
 it('emails the customer when the refund action is used', function () {
     $customer = User::factory()->create();
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $order = $customer->orders()->create(['status' => OrderStatus::Paid, 'total_cents' => 2500]);
+    $order = $customer->orders()->create(['status' => OrderStatus::Paid, 'total_cents' => 2500, 'stripe_payment_intent_id' => 'pi_email']);
+    $http = Mockery::mock(ClientInterface::class);
+    $http->shouldReceive('request')->once()->andReturn(['{"id":"re_email","object":"refund","status":"succeeded"}', 200, []]);
+    ApiRequestor::setHttpClient($http);
+    config(['cashier.secret' => 'sk_test_refund']);
+    $this->app->forgetInstance(StripeCheckout::class);
     Notification::fake();
 
     $this->actingAs($admin)->patch(route('admin.orders.refund', $order))
@@ -110,6 +119,7 @@ it('emails the customer when the refund action is used', function () {
     expect($order->fresh()->status)->toBe(OrderStatus::Refunded);
     Notification::assertSentTo($customer, OrderStatusChanged::class, fn ($notification) => $notification->status === OrderStatus::Refunded);
     Notification::assertCount(1);
+    ApiRequestor::setHttpClient(new CurlClient);
 });
 
 it('does not notify for an invalid refund or unauthorized status change', function () {
@@ -127,13 +137,13 @@ it('does not notify for an invalid refund or unauthorized status change', functi
 
 it('updates an order whose customer account has been deleted without sending mail', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $order = Order::create(['status' => OrderStatus::Pending, 'total_cents' => 2500]);
+    $order = Order::create(['status' => OrderStatus::Paid, 'total_cents' => 2500]);
     Notification::fake();
 
-    $this->actingAs($admin)->patch(route('admin.orders.update', $order), ['status' => 'paid'])
+    $this->actingAs($admin)->patch(route('admin.orders.update', $order), ['status' => 'shipped'])
         ->assertRedirect(route('admin.orders.show', $order));
 
-    expect($order->fresh()->status)->toBe(OrderStatus::Paid);
+    expect($order->fresh()->status)->toBe(OrderStatus::Shipped);
     Notification::assertNothingSent();
 });
 

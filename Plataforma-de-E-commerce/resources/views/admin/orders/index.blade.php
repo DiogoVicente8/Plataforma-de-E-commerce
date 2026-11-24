@@ -21,7 +21,11 @@
                         </select>
                     </div>
                     <x-primary-button>{{ __('Filtrar') }}</x-primary-button>
-                    @if ($currentStatus)
+                    <label class="inline-flex items-center gap-2 text-sm text-gray-600">
+                        <input type="checkbox" name="archived" value="1" @checked($archived) class="rounded border-gray-300 text-indigo-600">
+                        {{ __('Mostrar arquivadas') }}
+                    </label>
+                    @if ($currentStatus || $archived)
                         <a href="{{ route('admin.orders.index') }}" class="text-sm text-gray-600 underline hover:text-gray-900">{{ __('Limpar filtro') }}</a>
                     @endif
                 </form>

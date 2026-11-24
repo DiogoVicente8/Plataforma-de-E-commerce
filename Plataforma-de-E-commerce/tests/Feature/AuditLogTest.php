@@ -14,21 +14,21 @@ it('audits an order status change by an administrator', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
     $order = Order::create([
         'user_id' => $admin->id,
-        'status' => OrderStatus::Pending,
+        'status' => OrderStatus::Paid,
         'total_cents' => 2500,
     ]);
     $logger = Log::spy();
     $logger->shouldReceive('channel')->with('audit')->andReturnSelf();
 
-    $this->actingAs($admin)->patch(route('admin.orders.update', $order), ['status' => 'paid'])
+    $this->actingAs($admin)->patch(route('admin.orders.update', $order), ['status' => 'shipped'])
         ->assertRedirect(route('admin.orders.show', $order));
 
-    expect($order->fresh()->status)->toBe(OrderStatus::Paid);
+    expect($order->fresh()->status)->toBe(OrderStatus::Shipped);
     Log::shouldHaveReceived('channel')->with('audit')->once();
     Log::shouldHaveReceived('info')->with('Estado da encomenda alterado.', [
         'order_id' => $order->id,
-        'previous_status' => 'pending',
-        'new_status' => 'paid',
+        'previous_status' => 'paid',
+        'new_status' => 'shipped',
         'user_id' => $admin->id,
     ])->once();
 });

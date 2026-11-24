@@ -52,7 +52,9 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->name('admin.')
     ->group(function () {
         Route::view('/', 'admin.dashboard')->name('dashboard');
-        Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update', 'destroy']);
+        Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
+        Route::patch('orders/{order}/archive', [AdminOrderController::class, 'archive'])->name('orders.archive');
+        Route::patch('orders/{order}/restore', [AdminOrderController::class, 'restore'])->name('orders.restore');
         Route::patch('orders/{order}/refund', [AdminOrderController::class, 'refund'])->name('orders.refund');
         Route::resource('categories', AdminCategoryController::class)->except(['show']);
         Route::post('categories/{category}/announce', [AdminCategoryController::class, 'announce'])
