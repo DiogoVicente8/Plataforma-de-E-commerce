@@ -43,7 +43,26 @@
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot class="bg-gray-50"><tr><th colspan="3" class="px-6 py-4 text-right text-sm font-medium text-gray-900">{{ __('Total') }}</th><td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ $order->formattedTotal() }}</td></tr></tfoot>
+                        <tfoot class="bg-gray-50">
+                            <tr>
+                                <th scope="row" colspan="3" class="px-6 py-4 text-right text-sm font-medium text-gray-600">{{ __('Subtotal dos artigos') }}</th>
+                                <td class="px-6 py-4 text-sm text-gray-900"><x-price :cents="$order->total_cents - $order->shipping_cents" /></td>
+                            </tr>
+                            <tr>
+                                <th scope="row" colspan="3" class="px-6 py-4 text-right text-sm font-medium text-gray-600">{{ __('Portes de envio') }}</th>
+                                <td class="px-6 py-4 text-sm text-gray-900">
+                                    @if ($order->shipping_cents > 0)
+                                        <x-price :cents="$order->shipping_cents" />
+                                    @else
+                                        {{ __('Grátis') }}
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" colspan="3" class="px-6 py-4 text-right text-sm font-medium text-gray-900">{{ __('Total') }}</th>
+                                <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ $order->formattedTotal() }}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </section>
@@ -51,18 +70,19 @@
             @if (in_array($order->status, [\App\Enums\OrderStatus::Paid, \App\Enums\OrderStatus::Shipped], true))
                 <section class="rounded-lg border border-amber-200 bg-white p-6 shadow-sm">
                     <h3 class="mb-2 text-lg font-medium text-gray-900">{{ __('Reembolso') }}</h3>
-                    <p class="mb-4 text-sm text-gray-600">{{ __('Esta ação marca a encomenda como reembolsada no sistema.') }}</p>
+                    <p class="mb-4 text-sm text-gray-600">{{ __('Esta ação devolve o total da encomenda, incluindo os portes, através do Stripe.') }}</p>
                     <x-input-error :messages="$errors->get('refund')" class="mb-3" />
-                    <form method="POST" action="{{ route('admin.orders.refund', $order) }}" onsubmit="return confirm(this.dataset.confirm);" data-confirm="{{ __('Marcar esta encomenda como reembolsada?') }}">
+                    <form method="POST" action="{{ route('admin.orders.refund', $order) }}" onsubmit="return confirm(this.dataset.confirm);" data-confirm="{{ __('Efetuar o reembolso desta encomenda no Stripe?') }}">
                         @csrf
                         @method('PATCH')
-                        <x-primary-button>{{ __('Marcar como reembolsada') }}</x-primary-button>
+                        <x-primary-button>{{ __('Efetuar reembolso') }}</x-primary-button>
                     </form>
                 </section>
             @endif
 
             <section class="bg-white p-6 shadow-sm sm:rounded-lg">
                 <h3 class="mb-4 text-lg font-medium text-gray-900">{{ __('Alterar estado') }}</h3>
+                <x-input-error :messages="$errors->get('order')" class="mb-3" />
                 <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="flex flex-wrap items-end gap-3">
                     @csrf
                     @method('PATCH')
@@ -80,13 +100,25 @@
             </section>
 
             <section class="rounded-lg border border-red-200 bg-white p-6 shadow-sm">
-                <h3 class="mb-2 text-lg font-medium text-gray-900">{{ __('Eliminar encomenda') }}</h3>
-                <p class="mb-4 text-sm text-gray-600">{{ __('Esta ação elimina a encomenda e os respetivos artigos.') }}</p>
-                <form method="POST" action="{{ route('admin.orders.destroy', $order) }}" onsubmit="return confirm(this.dataset.confirm);" data-confirm="{{ __('Tem a certeza de que pretende eliminar esta encomenda?') }}">
+                <h3 class="mb-2 text-lg font-medium text-gray-900">{{ $order->archived_at ? __('Encomenda arquivada') : __('Arquivar encomenda') }}</h3>
+                <x-input-error :messages="$errors->get('archive')" class="mb-3" />
+                @if ($order->archived_at)
+                    <p class="mb-4 text-sm text-gray-600">{{ __('Arquivada em :date. O histórico e os dados de pagamento estão preservados.', ['date' => $order->archived_at->format('d/m/Y H:i')]) }}</p>
+                    <form method="POST" action="{{ route('admin.orders.restore', $order) }}">
+                        @csrf
+                        @method('PATCH')
+                        <x-secondary-button type="submit">{{ __('Retirar do arquivo') }}</x-secondary-button>
+                    </form>
+                @elseif ($order->canBeArchived())
+                <p class="mb-4 text-sm text-gray-600">{{ __('A encomenda sai da lista principal. Os artigos, pagamentos e reembolsos ficam guardados e podem ser consultados nas encomendas arquivadas.') }}</p>
+                <form method="POST" action="{{ route('admin.orders.archive', $order) }}">
                     @csrf
-                    @method('DELETE')
-                    <x-danger-button>{{ __('Eliminar encomenda') }}</x-danger-button>
+                    @method('PATCH')
+                    <x-secondary-button type="submit">{{ __('Arquivar encomenda') }}</x-secondary-button>
                 </form>
+                @else
+                    <p class="text-sm text-gray-600">{{ __('Só é possível arquivar encomendas canceladas ou reembolsadas. Cancela ou reembolsa a encomenda primeiro.') }}</p>
+                @endif
             </section>
         </div>
     </div>

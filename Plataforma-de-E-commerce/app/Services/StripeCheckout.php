@@ -13,6 +13,30 @@ use Stripe\Checkout\Session;
 
 class StripeCheckout
 {
+    public function refund(Order $order): void
+    {
+        DB::transaction(function () use ($order) {
+            $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($lockedOrder->status, [OrderStatus::Paid, OrderStatus::Shipped], true)
+                || ! $lockedOrder->stripe_payment_intent_id) {
+                throw ValidationException::withMessages(['refund' => __('Esta encomenda não tem um pagamento Stripe que possa ser reembolsado.')]);
+            }
+
+            $refund = Cashier::stripe()->refunds->create([
+                'payment_intent' => $lockedOrder->stripe_payment_intent_id,
+            ], ['idempotency_key' => 'order-refund-'.$lockedOrder->id]);
+
+            if ($refund->status !== 'succeeded') {
+                throw ValidationException::withMessages(['refund' => __('O reembolso ainda não foi confirmado pelo Stripe. Volta a consultar esta ação mais tarde.')]);
+            }
+
+            $previousStatus = $lockedOrder->status;
+            $lockedOrder->update(['status' => OrderStatus::Refunded]);
+            $lockedOrder->user?->notify(new OrderStatusChanged($lockedOrder, $previousStatus));
+        });
+        $order->refresh();
+    }
+
     public function expire(Order $order): Session
     {
         return Cashier::stripe()->checkout->sessions->expire($order->stripe_checkout_session_id);
@@ -43,6 +67,7 @@ class StripeCheckout
                 ProductVariant::whereKey($item->product_variant_id)->increment('stock', $item->quantity);
             }
             $lockedOrder->update(['status' => OrderStatus::Cancelled]);
+            $lockedOrder->user?->notify(new OrderStatusChanged($lockedOrder, OrderStatus::Pending));
         });
         $order->refresh();
     }

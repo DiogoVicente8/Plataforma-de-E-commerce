@@ -6,11 +6,12 @@ use App\Models\Product;
 use App\Models\User;
 
 beforeEach(function () {
-    $this->admin = User::factory()->create(['role' => UserRole::Admin]);
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $this->actingAs($admin);
 });
 
 it('lets an administrator create a category with a generated slug', function () {
-    $this->actingAs($this->admin)
+    $this
         ->post(route('admin.categories.store'), ['name' => 'Vestidos de Verão'])
         ->assertRedirect(route('admin.categories.index'));
 
@@ -20,7 +21,7 @@ it('lets an administrator create a category with a generated slug', function () 
 it('does not delete a category that still has products', function () {
     $category = Product::factory()->create()->category;
 
-    $this->actingAs($this->admin)->delete(route('admin.categories.destroy', $category));
+    $this->delete(route('admin.categories.destroy', $category));
 
     expect($category->fresh())->not->toBeNull();
 });
@@ -28,7 +29,7 @@ it('does not delete a category that still has products', function () {
 it('deletes an empty category', function () {
     $category = Category::factory()->create();
 
-    $this->actingAs($this->admin)->delete(route('admin.categories.destroy', $category));
+    $this->delete(route('admin.categories.destroy', $category));
 
     expect($category->fresh())->toBeNull();
 });

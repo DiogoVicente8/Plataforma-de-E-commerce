@@ -61,7 +61,7 @@ class OrderStatusChanged extends Notification implements ShouldQueue
             OrderStatus::Paid => 'Recebemos o pagamento da tua encomenda. A tua encomenda está a ser processada.',
             OrderStatus::Shipped => 'A tua encomenda foi marcada como enviada.',
             OrderStatus::Cancelled => 'A tua encomenda foi cancelada.',
-            OrderStatus::Refunded => 'A loja marcou a tua encomenda como reembolsada. Se precisares de esclarecimentos, contacta a loja.',
+            OrderStatus::Refunded => 'O reembolso da tua encomenda foi efetuado através do Stripe. Se precisares de esclarecimentos, contacta a loja.',
         };
 
         return (new MailMessage)
