@@ -9,7 +9,7 @@ class DeleteProduct
 {
     public function execute(Product $product): void
     {
-        Storage::disk('public')->delete($product->images()->pluck('path')->all());
+        Storage::disk(config('filesystems.images'))->delete($product->images()->pluck('path')->all());
         $product->delete();
     }
 }

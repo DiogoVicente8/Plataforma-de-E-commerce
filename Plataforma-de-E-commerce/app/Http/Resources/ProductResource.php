@@ -34,7 +34,7 @@ class ProductResource extends JsonResource
             ])),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image): array => [
                 'id' => $image->id,
-                'url' => Storage::disk('public')->url($image->path),
+                'url' => Storage::disk(config('filesystems.images'))->url($image->path),
                 'alt_text' => $image->alt_text,
                 'position' => $image->position,
             ])),

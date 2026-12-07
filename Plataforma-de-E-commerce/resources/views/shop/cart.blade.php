@@ -15,7 +15,7 @@
                     <div class="flex min-w-0 flex-1 flex-wrap items-start gap-5">
                         <a href="{{ route('shop.product', $variant->product) }}" class="block shrink-0">
                             @if ($image)
-                                <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt_text ?? $variant->product->name }}" loading="lazy"
+                                <img src="{{ $image->url }}" alt="{{ $image->alt_text ?? $variant->product->name }}" loading="lazy"
                                      class="h-40 w-28 rounded-lg bg-gray-100 object-cover">
                             @else
                                 <div class="flex h-40 w-28 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-400">{{ __('Sem imagem') }}</div>

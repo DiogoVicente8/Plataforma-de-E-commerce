@@ -21,7 +21,7 @@ class GeneratedProductImagesSeeder extends Seeder
             }
 
             $path = 'catalog/generated/'.$filename;
-            Storage::disk('public')->put($path, file_get_contents($source));
+            Storage::disk(config('filesystems.images'))->put($path, file_get_contents($source));
 
             $product->images()->firstOrCreate(['path' => $path], [
                 'alt_text' => $product->name,

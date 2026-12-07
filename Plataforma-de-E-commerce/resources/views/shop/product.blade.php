@@ -13,7 +13,7 @@
             {{-- Galeria --}}
                 <div class="mx-auto w-full max-w-md space-y-4">
                 @forelse ($product->images as $image)
-                    <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt_text ?? $product->name }}"
+                    <img src="{{ $image->url }}" alt="{{ $image->alt_text ?? $product->name }}"
                          class="w-full rounded-lg bg-gray-100 object-cover">
                 @empty
                     <div class="flex aspect-[3/4] items-center justify-center rounded-lg bg-gray-100 text-gray-400">{{ __('Sem imagem') }}</div>
