@@ -1,0 +1,33 @@
+services:
+  app:
+    build: .
+    ports: ['8080:8000']
+    env_file: .env
+    environment:
+      APP_URL: http://localhost:8080
+      DB_CONNECTION: pgsql
+      DB_URL: ''
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-loja}
+      DB_USERNAME: ${DB_USERNAME:-loja}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+      IMAGES_DISK: public
+    volumes: ['ficheiros:/app/storage/app/public']
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-loja}
+      POSTGRES_USER: ${DB_USERNAME:-loja}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes: ['dados:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-loja} -d ${DB_DATABASE:-loja}']
+      interval: 5s
+
+volumes:
+  dados:
+  ficheiros:
