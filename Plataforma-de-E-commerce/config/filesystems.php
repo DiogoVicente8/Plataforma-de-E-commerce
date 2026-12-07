@@ -14,6 +14,7 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+    'images' => env('IMAGES_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------

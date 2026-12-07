@@ -5,7 +5,7 @@
 <article class="group relative">
     <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-100">
         @if ($image)
-            <img src="{{ asset('storage/'.$image->path) }}" alt="{{ $image->alt_text ?? $product->name }}" loading="lazy"
+            <img src="{{ $image->url }}" alt="{{ $image->alt_text ?? $product->name }}" loading="lazy"
                  class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
         @else
             <div class="flex h-full items-center justify-center text-sm text-gray-400">{{ __('Sem imagem') }}</div>

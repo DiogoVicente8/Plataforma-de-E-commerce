@@ -22,8 +22,8 @@ class PhotoCatalogSeeder extends Seeder
 
         foreach ($catalog as $entry) {
             $path = 'catalog/'.$entry['image'];
-            if (! Storage::disk('public')->exists($path)) {
-                Storage::disk('public')->put($path, file_get_contents(resource_path('images/catalog/'.$entry['image'])));
+            if (! Storage::disk(config('filesystems.images'))->exists($path)) {
+                Storage::disk(config('filesystems.images'))->put($path, file_get_contents(resource_path('images/catalog/'.$entry['image'])));
             }
 
             DB::transaction(function () use ($entry, $path): void {

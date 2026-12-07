@@ -42,7 +42,7 @@ class ProductController extends Controller
 
         try {
             if ($request->hasFile('image')) {
-                $path = $request->file('image')->store('products', 'public');
+                $path = $request->file('image')->store('products', config('filesystems.images'));
                 if ($path === false) {
                     throw new \RuntimeException('Não foi possível guardar a imagem.');
                 }
@@ -72,7 +72,7 @@ class ProductController extends Controller
             });
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('public')->delete($path);
+                Storage::disk(config('filesystems.images'))->delete($path);
             }
 
             throw $exception;
@@ -102,7 +102,7 @@ class ProductController extends Controller
 
         try {
             if ($request->hasFile('image')) {
-                $path = $request->file('image')->store('products', 'public');
+                $path = $request->file('image')->store('products', config('filesystems.images'));
                 if ($path === false) {
                     throw new \RuntimeException('Não foi possível guardar a imagem.');
                 }
@@ -140,13 +140,13 @@ class ProductController extends Controller
             });
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('public')->delete($path);
+                Storage::disk(config('filesystems.images'))->delete($path);
             }
 
             throw $exception;
         }
 
-        Storage::disk('public')->delete($deletedPaths);
+        Storage::disk(config('filesystems.images'))->delete($deletedPaths);
 
         Log::channel('audit')->info('Produto alterado.', [
             'product_id' => $product->id,

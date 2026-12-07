@@ -13,7 +13,7 @@ class ProductImageController extends Controller
 {
     public function store(StoreProductImageRequest $request, Product $product): RedirectResponse
     {
-        $path = $request->file('image')->store('products', 'public');
+        $path = $request->file('image')->store('products', config('filesystems.images'));
 
         $product->images()->create([
             'path' => $path,
@@ -28,7 +28,7 @@ class ProductImageController extends Controller
     {
         $productId = $image->product_id;
 
-        Storage::disk('public')->delete($image->path);
+        Storage::disk(config('filesystems.images'))->delete($image->path);
         $image->delete();
 
         return redirect()->route('admin.products.edit', $productId)->with('success', __('Imagem eliminada.'));
