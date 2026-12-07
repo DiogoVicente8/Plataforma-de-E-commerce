@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // O Railway serve o site em HTTPS através de um proxy.
+        $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [EnsureCustomerEmailIsVerified::class]);
         $middleware->throttleApi();
