@@ -18,18 +18,25 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(CatalogSeeder::class);
 
+        // Em produção, as contas de demonstração só são criadas com DEMO_PASSWORD definida.
+        $password = app()->isProduction() ? config('app.demo_password') : 'password';
+
+        if (filled($password)) {
+            $this->seedUser('Admin', 'admin@loja.test', UserRole::Admin, $password);
+            $this->seedUser('Cliente', 'cliente@loja.test', UserRole::Customer, $password);
+        }
+
+        // Encomendas de exemplo só fora de produção
         if (! app()->isProduction()) {
-            $this->seedUser('Admin', 'admin@loja.test', UserRole::Admin);
-            $this->seedUser('Cliente', 'cliente@loja.test', UserRole::Customer);
             $this->call(OrderSeeder::class);
         }
     }
 
-    private function seedUser(string $name, string $email, UserRole $role): User
+    private function seedUser(string $name, string $email, UserRole $role, string $password): User
     {
         return User::unguarded(fn (): User => User::updateOrCreate(
             ['email' => $email],
-            ['name' => $name, 'password' => 'password', 'role' => $role, 'email_verified_at' => now()],
+            ['name' => $name, 'password' => $password, 'role' => $role, 'email_verified_at' => now()],
         ));
     }
 }

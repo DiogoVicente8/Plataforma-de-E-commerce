@@ -123,4 +123,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo Password
+    |--------------------------------------------------------------------------
+    |
+    | Password das contas de demonstração (admin e cliente) criadas pelo seed
+    | em produção. Se ficar vazia, essas contas não são criadas.
+    |
+    */
+
+    'demo_password' => env('DEMO_PASSWORD'),
+
 ];
