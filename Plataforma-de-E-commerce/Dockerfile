@@ -1,3 +1,5 @@
+# Usada pelo Render (produção) e pelo compose.yaml (desenvolvimento).
+
 # 1) Recursos CSS/JS compilados com o Vite (npm run build)
 FROM node:22-alpine AS assets
 WORKDIR /app
@@ -20,12 +22,28 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --prefer-dist --no-interaction
 
-# 2. o código, que muda a toda a hora
-COPY . .
+# 2. o código, que muda a toda a hora: só as pastas de que a aplicação precisa
+COPY artisan ./
+COPY app ./app
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY database ./database
+COPY docker ./docker
+COPY public ./public
+COPY resources ./resources
+COPY routes ./routes
+COPY storage ./storage
 COPY --from=assets /app/public/build ./public/build
+
+# Autoload otimizado, link public/storage criado na imagem
+# e permissões de escrita só onde o Laravel precisa
 RUN composer dump-autoload --optimize --no-dev \
     && sed -i 's/\r$//' docker/start.sh \
-    && chmod -R ug+w storage bootstrap/cache
+    && ln -sfn /app/storage/app/public public/storage \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+# Correr sem privilégios de administrador (root)
+USER www-data
 
 # Vários processos PHP a atender pedidos em paralelo
 ENV PHP_CLI_SERVER_WORKERS=4

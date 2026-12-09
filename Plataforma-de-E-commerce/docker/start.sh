@@ -5,9 +5,6 @@ set -e
 # Só aplica as migrações que faltam (nunca migrate:fresh em produção)
 php artisan migrate --force
 
-# Link public/storage -> storage/app/public (usado quando IMAGES_DISK=public, no compose)
-php artisan storage:link --force
-
 # Configuração, rotas, vistas e eventos em cache
 php artisan config:cache
 php artisan route:cache
